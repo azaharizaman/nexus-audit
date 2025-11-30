@@ -1,274 +1,158 @@
-# Nexus - Framework-Agnostic PHP Packages for ERP Systems
+# Nexus\Audit
 
-Nexus is a **package-only monorepo** containing 50+ atomic, reusable PHP packages for building Enterprise Resource Planning (ERP) systems. Each package is framework-agnostic, making them usable with Laravel, Symfony, Slim, or any other PHP framework.
+**Cryptographically-verified, immutable audit engine for compliance and forensic analysis**
 
-## 📖 The Philosophy: "Pure Business Logic, Framework Independent"
+## Overview
 
-The core philosophy of Nexus is **Framework Agnosticism**. Business logic should be portable and reusable across different frameworks and applications.
+The `Nexus\Audit` package provides an enterprise-grade, immutable audit trail with cryptographic hash chains and optional digital signatures. This package is the **compliance engine** designed for high-integrity, legally-defensible audit logging where tampering detection and state verification are critical.
 
-- **🎯 Pure Business Logic**: Packages contain only business rules and domain logic
-- **🔌 Interface-Driven**: All external dependencies defined as contracts
-- **📦 Atomic & Publishable**: Each package can be published independently to Packagist
-- **🧪 Testable**: Pure PHP logic with mockable dependencies
-- **🌍 Framework-Agnostic**: Works with Laravel, Symfony, or any PHP framework
+## Key Features
 
-## 🏗️ Architecture
+✅ **Cryptographic Hash Chains** - Each audit record links to the previous via SHA-256 hashes  
+✅ **Optional Digital Signatures** - Ed25519 signatures for non-repudiation  
+✅ **Per-Tenant Isolation** - Separate hash chains and sequences per tenant  
+✅ **Dual-Mode Logging** - Synchronous for critical events, async for high-volume  
+✅ **Tamper Detection** - Automatic verification on retrieval  
+✅ **Sequence Integrity** - Gap detection and monotonic ordering  
+✅ **Framework-Agnostic** - Pure PHP 8.3+ with zero Laravel dependencies  
+✅ **Compliance-Ready** - Meets SEC-AUD-0486, SEC-AUD-0490 requirements  
 
-### 📦 Atomic Packages
+## Core Differences from AuditLogger
 
-All packages in `packages/` are self-contained units of functionality designed to be:
+| Feature | Nexus\Audit (Engine) | Nexus\AuditLogger (Utility) |
+|---------|---------------------|----------------------------|
+| **Purpose** | Immutable, verifiable audit trail | User-friendly search/export/timeline |
+| **Immutability** | Cryptographic hash chain enforcement | Append-only by convention |
+| **Data Storage** | Raw, unmasked data for forensics | Masked data for display |
+| **Write Mode** | Sync (critical) + Async (bulk) | Primarily async |
+| **Verification** | Hash chain + signature verification | None |
+| **Use Case** | Compliance, legal, security events | Activity feeds, debugging, reporting |
 
-- **Framework-Agnostic:** Pure PHP 8.3+ logic with no framework dependencies
-- **Persistence-Agnostic:** No migrations or models - data access defined via interfaces
-- **Publishable:** Each package can be published independently to Packagist
-- **Contract-Driven:** All external dependencies injected as interfaces
-- **Stateless:** Long-term state externalized via storage interfaces
+## Architecture
 
-## 📦 Available Packages (51 packages)
+### Contracts
 
-### Core Infrastructure (8 packages)
-- **`Nexus\Tenant`** - Multi-tenancy context and isolation engine
-- **`Nexus\Setting`** - Global and tenant-specific configuration management
-- **`Nexus\Sequencing`** - Auto-numbering with atomic counter management
-- **`Nexus\Period`** - Fiscal period management and transaction validation
-- **`Nexus\AuditLogger`** - Timeline feeds and audit trails
-- **`Nexus\EventStream`** - Event sourcing for critical domains (Finance GL, Inventory)
-- **`Nexus\Uom`** - Unit of measurement management and conversion
-- **`Nexus\Monitoring`** - Observability with telemetry, health checks, alerting, SLO tracking
+- **`AuditEngineInterface`** - Core logging engine with sync/async methods
+- **`AuditRecordInterface`** - Immutable audit record with hash chain fields
+- **`AuditStorageInterface`** - Append-only persistence layer
+- **`AuditVerifierInterface`** - Hash chain and signature verification
+- **`AuditSequenceManagerInterface`** - Per-tenant sequence management
 
-### Identity & Security (3 packages)
-- **`Nexus\Identity`** - Authentication, RBAC, MFA, session/token management
-- **`Nexus\Crypto`** - Cryptographic operations and key management
-- **`Nexus\Audit`** - Advanced audit capabilities (extends AuditLogger)
+### Value Objects
 
-### Finance & Accounting (7 packages)
-- **`Nexus\Finance`** - General ledger, journal entries, double-entry bookkeeping
-- **`Nexus\Accounting`** - Financial statements, period close, consolidation
-- **`Nexus\Receivable`** - Customer invoicing, collections, credit control
-- **`Nexus\Payable`** - Vendor bills, payment processing, 3-way matching
-- **`Nexus\CashManagement`** - Bank reconciliation, cash flow forecasting
-- **`Nexus\Budget`** - Budget planning and variance tracking
-- **`Nexus\Assets`** - Fixed asset management, depreciation
-- **`Nexus\Currency`** - Multi-currency management and exchange rates
+- **`AuditHash`** - Immutable hash result (value + algorithm)
+- **`AuditSignature`** - Digital signature container
+- **`SequenceNumber`** - Tenant-scoped sequence tracking
+- **`AuditLevel`** - Severity levels (Low=1, Medium=2, High=3, Critical=4)
+- **`RetentionPolicy`** - Compliance-driven retention periods
 
-### Sales & Operations (6 packages)
-- **`Nexus\Sales`** - Quotation-to-order lifecycle, pricing engine
-- **`Nexus\Inventory`** - Stock management with lot/serial tracking
-- **`Nexus\Warehouse`** - Warehouse operations and bin management
-- **`Nexus\Procurement`** - Purchase requisitions, POs, goods receipt
-- **`Nexus\Manufacturing`** - Bill of materials, work orders, MRP
-- **`Nexus\Product`** - Product catalog, pricing, categorization
+### Services
 
-### Human Resources (3 packages)
-- **`Nexus\Hrm`** - Leave, attendance, performance reviews
-- **`Nexus\Payroll`** - Payroll processing framework
-- **`Nexus\PayrollMysStatutory`** - Malaysian statutory calculations (EPF, SOCSO, PCB)
+- **`AuditEngine`** - Main orchestrator with hash chain logic
+- **`HashChainVerifier`** - Integrity verification service
+- **`AuditSequenceManager`** - Sequence number management
+- **`RetentionPolicyService`** - Automated purging
 
-### Customer & Partner Management (4 packages)
-- **`Nexus\Party`** - Customers, vendors, employees, contacts
-- **`Nexus\Crm`** - Leads, opportunities, sales pipeline
-- **`Nexus\Marketing`** - Campaigns, A/B testing, GDPR compliance
-- **`Nexus\FieldService`** - Work orders, technicians, service contracts
-
-### Integration & Automation (7 packages)
-- **`Nexus\Connector`** - Integration hub with circuit breaker, OAuth
-- **`Nexus\Workflow`** - Process automation, state machines
-- **`Nexus\Notifier`** - Multi-channel notifications (email, SMS, push, in-app)
-- **`Nexus\Scheduler`** - Task scheduling and job management
-- **`Nexus\DataProcessor`** - OCR, ETL interfaces (interface-only package)
-- **`Nexus\Intelligence`** - AI-assisted automation and predictions
-- **`Nexus\Geo`** - Geocoding, geofencing, routing
-- **`Nexus\Routing`** - Route optimization and caching
-
-### Reporting & Data (5 packages)
-- **`Nexus\Reporting`** - Report definition and execution engine
-- **`Nexus\Export`** - Multi-format export (PDF, Excel, CSV, JSON)
-- **`Nexus\Import`** - Data import with validation and transformation
-- **`Nexus\Analytics`** - Business intelligence, predictive models
-- **`Nexus\Document`** - Document management with versioning
-
-### Compliance & Governance (4 packages)
-- **`Nexus\Compliance`** - Process enforcement, operational compliance
-- **`Nexus\Statutory`** - Reporting compliance, statutory filing
-- **`Nexus\Backoffice`** - Company structure, offices, departments
-- **`Nexus\OrgStructure`** - Organizational hierarchy management
-
-### Support & Utilities (3 packages)
-- **`Nexus\Storage`** - File storage abstraction layer
-- **`Nexus\ProjectManagement`** - Projects, tasks, timesheets, milestones
-- **`Nexus\FeatureFlags`** - Feature flag management
-
-## 🛠️ Getting Started
-
-### Prerequisites
-- PHP 8.3+
-- Composer
-
-### Installation
-
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url> nexus
-   cd nexus
-   ```
-
-2. **Install Dependencies:**
-   ```bash
-   composer install
-   ```
-
-3. **Explore Packages:**
-   ```bash
-   # Browse available packages
-   ls packages/
-   
-   # Read package documentation
-   cat packages/Tenant/README.md
-   cat packages/Finance/README.md
-   ```
-
-## 📚 Usage
-
-### Installing a Package
-
-Each package can be installed independently in your PHP application:
+## Installation
 
 ```bash
-# In your Laravel, Symfony, or other PHP application
-composer require nexus/tenant
-composer require nexus/finance
-composer require nexus/receivable
+composer require nexus/audit:"*@dev"
 ```
 
-### Implementing Package Contracts
+## Usage
 
-Packages define interfaces, your application provides implementations:
+### Synchronous Logging (Critical Events)
 
 ```php
-// Package defines the interface
-namespace Nexus\Tenant\Contracts;
+use Nexus\Audit\Contracts\AuditEngineInterface;
+use Nexus\Audit\ValueObjects\AuditLevel;
 
-interface TenantRepositoryInterface
-{
-    public function findById(string $id): ?TenantInterface;
-    public function save(TenantInterface $tenant): void;
-}
+$auditEngine = app(AuditEngineInterface::class);
 
-// Your Laravel application implements it
-namespace App\Repositories;
-
-use Nexus\Tenant\Contracts\TenantRepositoryInterface;
-use Nexus\Tenant\Contracts\TenantInterface;
-use App\Models\Tenant;
-
-final class EloquentTenantRepository implements TenantRepositoryInterface
-{
-    public function findById(string $id): ?TenantInterface
-    {
-        return Tenant::find($id);
-    }
-    
-    public function save(TenantInterface $tenant): void
-    {
-        Tenant::updateOrCreate(['id' => $tenant->getId()], [
-            'name' => $tenant->getName(),
-            'status' => $tenant->getStatus()->value,
-        ]);
-    }
-}
-
-// Bind in service provider
-$this->app->bind(
-    TenantRepositoryInterface::class,
-    EloquentTenantRepository::class
+// Critical security event - blocks until written with hash chain
+$recordId = $auditEngine->logSync(
+    tenantId: '01TENANT...',
+    recordType: 'user_role_assigned',
+    description: 'User John Doe assigned role: Administrator',
+    subjectType: 'User',
+    subjectId: '01USER...',
+    causerType: 'User',
+    causerId: '01ADMIN...',
+    properties: ['role_id' => '01ROLE...', 'role_name' => 'Administrator'],
+    level: AuditLevel::Critical
 );
 ```
 
-### Using Package Services
+### Asynchronous Logging (Bulk Operations)
 
 ```php
-use Nexus\Tenant\Contracts\TenantContextInterface;
-use Nexus\Finance\Contracts\GeneralLedgerManagerInterface;
-
-class InvoiceController
-{
-    public function __construct(
-        private readonly TenantContextInterface $tenantContext,
-        private readonly GeneralLedgerManagerInterface $glManager
-    ) {}
-    
-    public function store(Request $request)
-    {
-        $tenantId = $this->tenantContext->getCurrentTenantId();
-        
-        // Use package business logic
-        $this->glManager->postJournalEntry($journalEntry);
-    }
-}
+// Non-critical access log - queued for async processing
+$auditEngine->logAsync(
+    tenantId: '01TENANT...',
+    recordType: 'document_viewed',
+    description: 'User viewed document',
+    subjectType: 'Document',
+    subjectId: '01DOC...',
+    properties: ['ip_address' => '192.168.1.1'],
+    level: AuditLevel::Low
+);
 ```
 
-## 🏛️ Architectural Principles
+### Hash Chain Verification
 
-### 1. Framework Agnosticism
-- No Laravel, Symfony, or framework-specific code in packages
-- Use PSR interfaces (`psr/log`, `psr/http-client`, `psr/cache`)
-- All framework integration happens in consuming applications
+```php
+use Nexus\Audit\Contracts\AuditVerifierInterface;
 
-### 2. Contract-Driven Design
-- Packages define needs via interfaces
-- Consuming applications provide implementations
-- Dependency injection for all external dependencies
+$verifier = app(AuditVerifierInterface::class);
 
-### 3. Stateless Design
-- No session state in package classes
-- Long-term state externalized via storage interfaces
-- Horizontally scalable by design
+// Verify entire chain for a tenant
+$isValid = $verifier->verifyChainIntegrity('01TENANT...');
 
-### 4. Modern PHP Standards
-- PHP 8.3+ with strict types
-- Constructor property promotion
-- Readonly properties for dependencies
-- Native enums for fixed value sets
-- Match expressions over switch statements
+// Detect sequence gaps (potential deletion)
+$gaps = $verifier->detectSequenceGaps('01TENANT...');
 
-## 📖 Documentation
+// Verify specific record
+$record = $auditStorage->findById($recordId);
+$verifier->verifyRecord($record); // Throws AuditTamperedException if invalid
+```
 
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - Architectural guidelines and rules
-- **[docs/NEXUS_PACKAGES_REFERENCE.md](docs/NEXUS_PACKAGES_REFERENCE.md)** - Complete package capabilities reference
-- **[.github/copilot-instructions.md](.github/copilot-instructions.md)** - Development guidelines
-- **Package READMEs** - Individual package documentation (e.g., `packages/Finance/README.md`)
+## Security Requirements Satisfied
 
-## 🤝 Contributing
+- **SEC-AUD-0486** - Immutable audit logs (cryptographically enforced)
+- **SEC-AUD-0490** - Cryptographic verification (hash chains + signatures)
+- **SEC-AUD-0487** - Strict tenant isolation (per-tenant hash chains)
+- **REL-AUD-0301** - Log sequence integrity (monotonic ordering)
 
-Please refer to [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architectural guidelines.
+## Integration with Other Packages
 
-### Key Rules:
-1. **Packages must be framework-agnostic** - No Laravel, Symfony, or framework-specific code
-2. **Packages define persistence needs via Contracts** - No migrations or models in packages
-3. **All dependencies must be interfaces** - Use dependency injection
-4. **Modern PHP 8.3+ standards** - Use latest language features
-5. **Consult NEXUS_PACKAGES_REFERENCE.md** - Avoid reimplementing existing functionality
+- **Nexus\Crypto** - SHA-256 hashing and Ed25519 signatures
+- **Nexus\AuditLogger** - Presentation layer built on Audit engine
+- **Nexus\Identity** - Critical identity events logged via Audit
+- **Nexus\Finance** - Financial transactions logged synchronously
 
-### Creating a New Package
+## Documentation
 
-1. Create `packages/NewPackage/` directory
-2. Run `composer init` (require `"php": "^8.3"`)
-3. Define PSR-4 autoloader: `"Nexus\\NewPackage\\": "src/"`
-4. Create `src/Contracts/`, `src/Services/`, `src/Exceptions/`
-5. Write comprehensive `README.md` with usage examples
-6. Add MIT `LICENSE` file
-7. Update root `composer.json` repositories array
+### Quick Links
 
-## 📄 License
+- **[Getting Started Guide](docs/getting-started.md)** - Quick start guide for new users
+- **[API Reference](docs/api-reference.md)** - Complete API documentation
+- **[Integration Guide](docs/integration-guide.md)** - Framework integration examples (Laravel, Symfony)
+- **[Basic Usage Example](docs/examples/basic-usage.php)** - Simple invoice audit workflow
+- **[Advanced Usage Example](docs/examples/advanced-usage.php)** - Digital signatures, async logging, retention policies
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+### Package Documentation
 
-## 🔗 Links
+- **[Requirements](REQUIREMENTS.md)** - Comprehensive requirements traceability (98 requirements)
+- **[Implementation Summary](IMPLEMENTATION_SUMMARY.md)** - Implementation progress and metrics
+- **[Test Suite Summary](TEST_SUITE_SUMMARY.md)** - Test coverage and strategy (77 tests planned)
+- **[Valuation Matrix](VALUATION_MATRIX.md)** - Package valuation and ROI analysis ($200K valuation)
 
-- **Package Reference Guide**: [docs/NEXUS_PACKAGES_REFERENCE.md](docs/NEXUS_PACKAGES_REFERENCE.md)
-- **Architecture Documentation**: [ARCHITECTURE.md](ARCHITECTURE.md)
-- **Implementation Summaries**: `docs/*_IMPLEMENTATION_SUMMARY.md`
+### Additional Resources
 
----
+- **Architecture:** Cryptographic hash chains with SHA-256, Ed25519 signatures, per-tenant isolation
+- **Compliance:** SOX, GDPR, HIPAA audit requirements
+- **Security:** Tamper detection, forensic investigation, non-repudiation
 
-**Nexus** - Building the future of modular ERP systems with framework-agnostic PHP packages.
+## License
+
+MIT License - See LICENSE file for details
